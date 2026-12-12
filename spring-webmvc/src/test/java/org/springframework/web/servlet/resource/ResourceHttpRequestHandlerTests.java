@@ -405,6 +405,36 @@ public class ResourceHttpRequestHandlerTests {
 		testInvalidPath("%6Deta-inf/MANIFEST.MF", handler);
 	}
 
+	@Test  // CVE-2026-47884
+	public void testInvalidPathWithUrlPrefixWithoutSlash() throws Exception {
+
+		// Use mock ResourceResolver: i.e. we're only testing upfront validations...
+
+		Resource resource = mock(Resource.class);
+		given(resource.getFilename()).willThrow(new AssertionError("Resource should not be resolved"));
+		given(resource.getInputStream()).willThrow(new AssertionError("Resource should not be resolved"));
+		ResourceResolver resolver = mock(ResourceResolver.class);
+		given(resolver.resolveResource(any(), any(), any(), any())).willReturn(resource);
+
+		ResourceHttpRequestHandler handler = new ResourceHttpRequestHandler();
+		handler.setLocations(Collections.singletonList(new ClassPathResource("test/", getClass())));
+		handler.setResourceResolvers(Collections.singletonList(resolver));
+		handler.setServletContext(new TestServletContext());
+		handler.afterPropertiesSet();
+
+		// "classpath:", "file:" and "url:" prefixes not followed by a slash
+		testInvalidPath("classpath:testsecret/secret.txt", handler);
+		testInvalidPath("/classpath:testsecret/secret.txt", handler);
+		testInvalidPath("file:testsecret/secret.txt", handler);
+		testInvalidPath("/file:testsecret/secret.txt", handler);
+		testInvalidPath("url:testsecret/secret.txt", handler);
+		testInvalidPath("/url:testsecret/secret.txt", handler);
+
+		// ... and encoded variants
+		testInvalidPath("classpath%3Atestsecret/secret.txt", handler);
+		testInvalidPath("/file%3Atestsecret/secret.txt", handler);
+	}
+
 	private void testInvalidPath(String requestPath, ResourceHttpRequestHandler handler) throws Exception {
 		this.request.setAttribute(HandlerMapping.PATH_WITHIN_HANDLER_MAPPING_ATTRIBUTE, requestPath);
 		this.response = new MockHttpServletResponse();

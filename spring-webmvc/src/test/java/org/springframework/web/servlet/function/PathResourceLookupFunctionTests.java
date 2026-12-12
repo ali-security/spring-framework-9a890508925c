@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.mock.web.test.MockHttpServletRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -155,6 +156,27 @@ public class PathResourceLookupFunctionTests {
 		// ... including encoded variants
 		assertThat(function.apply(request("/resources/%77eb-inf/web.xml"))).isEmpty();
 		assertThat(function.apply(request("/resources/%6Deta-inf/MANIFEST.MF"))).isEmpty();
+	}
+
+	@Test  // CVE-2026-47884
+	public void rejectsUrlPrefixWithoutSlash(@TempDir Path temporaryFolder) throws Exception {
+		Path locationFolder = Files.createDirectory(temporaryFolder.resolve("public"));
+		Files.write(locationFolder.resolve("response.txt"), "public".getBytes(StandardCharsets.UTF_8));
+
+		PathResourceLookupFunction function = new PathResourceLookupFunction("/resources/**",
+				new UrlResource(locationFolder.toUri()));
+
+		// A legitimate resource under the location is still served
+		assertThat(function.apply(request("/resources/response.txt"))).isPresent();
+
+		// "file:", "classpath:" and "url:" prefixes not followed by a slash
+		assertThat(function.apply(request("/resources/file:response.txt"))).isEmpty();
+		assertThat(function.apply(request("/resources/classpath:response.txt"))).isEmpty();
+		assertThat(function.apply(request("/resources/url:response.txt"))).isEmpty();
+
+		// ... and encoded variants
+		assertThat(function.apply(request("/resources/file%3Aresponse.txt"))).isEmpty();
+		assertThat(function.apply(request("/resources/file%253Aresponse.txt"))).isEmpty();
 	}
 
 	private ServerRequest request(String requestUri) {

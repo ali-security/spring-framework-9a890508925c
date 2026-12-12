@@ -210,6 +210,25 @@ public class VersionResourceResolverTests {
 		verify(this.chain, never()).resolveResource(null, protectedPath, this.locations);
 	}
 
+	@Test  // CVE-2026-47884
+	public void resolveResourceIgnoresUrlPrefixPathAfterVersionRemoved() throws Exception {
+		String versionFile = "bar-version.css";
+		String version = "version";
+		this.resolver.setStrategyMap(Collections.singletonMap("/**", this.versionStrategy));
+		given(this.chain.resolveResource(null, versionFile, this.locations)).willReturn(null);
+		given(this.versionStrategy.extractVersion(versionFile)).willReturn(version);
+
+		for (String urlPath : new String[] {"classpath:testsecret/secret.txt", "file:testsecret/secret.txt",
+				"url:testsecret/secret.txt", "/file:testsecret/secret.txt"}) {
+			given(this.versionStrategy.removeVersion(versionFile, version)).willReturn(urlPath);
+
+			Resource actual = this.resolver.resolveResourceInternal(null, versionFile, this.locations, this.chain);
+
+			assertThat((Object) actual).as(urlPath).isNull();
+			verify(this.chain, never()).resolveResource(null, urlPath, this.locations);
+		}
+	}
+
 	@Test
 	public void getStrategyForPath() throws Exception {
 		Map<String, VersionStrategy> strategies = new HashMap<>();
