@@ -65,6 +65,9 @@ public class CorsUtilsTests {
 
 		request = options("/").header(HttpHeaders.ORIGIN, "https://domain.com").build();
 		assertThat(CorsUtils.isPreFlightRequest(request)).isFalse();
+
+		request = options("/").header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET").build();
+		assertThat(CorsUtils.isPreFlightRequest(request)).isFalse();
 	}
 
 	@Test  // SPR-16262

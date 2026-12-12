@@ -62,6 +62,11 @@ public class CorsUtilsTests {
 		request.setMethod(HttpMethod.OPTIONS.name());
 		request.addHeader(HttpHeaders.ORIGIN, "https://domain.com");
 		assertThat(CorsUtils.isPreFlightRequest(request)).isFalse();
+
+		request = new MockHttpServletRequest();
+		request.setMethod(HttpMethod.OPTIONS.name());
+		request.addHeader(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET");
+		assertThat(CorsUtils.isPreFlightRequest(request)).isFalse();
 	}
 
 }
